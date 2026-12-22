@@ -1,331 +1,405 @@
+
 <!DOCTYPE html>
 <html lang="uz">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Instagram Downloader</title>
-
+<title>Insta Downloader & Shashka</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-
 <style>
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
-
-body {
-    background: #090910;
-    color: white;
-    font-family: Arial, sans-serif;
-    padding: 18px;
-}
-
-.header {
-    text-align: center;
-    padding: 25px 10px;
-}
-
-.logo {
-    font-size: 45px;
-    margin-bottom: 10px;
-}
-
-.header h1 {
-    color: #b46aff;
-    font-size: 25px;
-}
-
-.header p {
-    color: #999;
-    margin-top: 8px;
-}
-
-.card {
-    background: #171522;
-    border: 1px solid #302544;
-    border-radius: 17px;
-    padding: 18px;
-    margin-bottom: 15px;
-}
-
-.card h2 {
-    color: #c084fc;
-    font-size: 19px;
-    margin-bottom: 12px;
-}
-
-input {
-    width: 100%;
-    padding: 15px;
-    border-radius: 12px;
-    border: 1px solid #513078;
-    background: #0e0c17;
-    color: white;
-    outline: none;
-    margin-bottom: 12px;
-    font-size: 14px;
-}
-
-button {
-    width: 100%;
-    padding: 14px;
-    border: none;
-    border-radius: 12px;
-    background: linear-gradient(90deg,#7629d9,#b34cff);
-    color: white;
-    font-weight: bold;
-    font-size: 15px;
-    cursor: pointer;
-    margin-top: 7px;
-}
-
-button:active {
-    opacity: 0.7;
-}
-
-.menu {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-}
-
-.menu button {
-    background: #211a30;
-    border: 1px solid #483064;
-    padding: 18px 8px;
-    font-size: 14px;
-}
-
-.info {
-    color: #aaa;
-    font-size: 13px;
-    line-height: 1.7;
-}
-
-.page {
-    display: none;
-}
-
-.page.active {
-    display: block;
-}
-
-.back {
-    background: #292139;
-    margin-bottom: 15px;
-}
-
-.footer {
-    text-align: center;
-    color: #777;
-    font-size: 12px;
-    padding: 20px;
-}
-
-a {
-    color: #bd83ff;
-    text-decoration: none;
-}
-
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#090910;color:white;font-family:Arial,sans-serif;padding:16px}
+.header{text-align:center;padding:20px}
+.logo{font-size:42px}
+h1{color:#c084fc;font-size:23px;margin:8px}
+p{line-height:1.5}
+.card{background:#171522;border:1px solid #49305f;border-radius:16px;padding:16px;margin:12px 0}
+h2{color:#c084fc;margin-bottom:12px;font-size:19px}
+button,input{width:100%;padding:13px;border:0;border-radius:11px;margin-top:8px;font-size:15px}
+button{background:linear-gradient(90deg,#7629d9,#b34cff);color:white;font-weight:bold}
+input{background:#0e0c17;border:1px solid #513078;color:white}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.menu button{background:#211a30;border:1px solid #483064}
+.page{display:none}
+.page.active{display:block}
+.back{background:#292139;margin-bottom:12px}
+.info{color:#aaa;font-size:13px}
+.footer{text-align:center;color:#777;padding:20px;font-size:12px}
+.board{display:grid;grid-template-columns:repeat(8,1fr);width:100%;max-width:420px;margin:15px auto;border:3px solid #a879d8}
+.cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;position:relative}
+.light{background:#e8d5b5}
+.dark{background:#76513e}
+.piece{width:78%;height:78%;border-radius:50%;border:3px solid #222;box-shadow:0 3px 5px #0008;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer}
+.red{background:#e34a4a}
+.black{background:#24242c;border-color:#888}
+.selected{outline:4px solid #ffe45c;outline-offset:-4px}
+.target:after{content:"";width:25%;height:25%;border-radius:50%;background:#75e878;position:absolute}
+.status{text-align:center;padding:10px;color:#f0c7ff}
+.small{font-size:12px;color:#aaa}
 </style>
 </head>
-
 <body>
 
 <div class="header">
-    <div class="logo">📥</div>
-    <h1>INSTA DOWNLOADER</h1>
-    <p>Instagram videolarini yuklab oling</p>
+<div class="logo">📥</div>
+<h1>INSTA DOWNLOADER</h1>
+<p class="info">Video yuklash va shashka o‘ynash</p>
 </div>
 
-<!-- ASOSIY SAHIFA -->
 <div id="home" class="page active">
-
-    <div class="card">
-        <h2>📥 Video yuklash</h2>
-        <input
-            type="text"
-            id="videoUrl"
-            placeholder="Instagram havolasini joylang..."
-        >
-        <button onclick="downloadVideo()">
-            ⬇️ Yuklab olish
-        </button>
-        <p class="info" style="margin-top:12px">
-            Instagram video, Reels yoki post havolasini yuboring.
-        </p>
-    </div>
-
-    <div class="menu">
-        <button onclick="showPage('stats')">📊 Statistika</button>
-        <button onclick="showPage('channels')">📢 Kanallar</button>
-        <button onclick="showPage('profile')">👤 Profilim</button>
-        <button onclick="showPage('help')">❓ Yordam</button>
-        <button onclick="showPage('settings')">⚙️ Sozlamalar</button>
-        <button id="adminButton" onclick="showPage('admin')" style="display:none">
-            👑 Admin panel
-        </button>
-    </div>
-
+<div class="card">
+<h2>📥 Video yuklash</h2>
+<input id="videoUrl" placeholder="Instagram havolasini kiriting">
+<button onclick="downloadVideo()">⬇️ Yuklab olish</button>
+</div>
+<div class="menu">
+<button onclick="showPage('gameMenu')">♟ SHASHKA</button>
+<button onclick="showPage('stats')">📊 Statistika</button>
+<button onclick="showPage('channels')">📢 Kanallar</button>
+<button onclick="showPage('profile')">👤 Profilim</button>
+<button onclick="showPage('help')">❓ Yordam</button>
+<button onclick="showPage('settings')">⚙️ Sozlamalar</button>
+<button id="adminButton" style="display:none" onclick="showPage('admin')">👑 Admin panel</button>
+</div>
 </div>
 
-<!-- STATISTIKA -->
+<div id="gameMenu" class="page">
+<button class="back" onclick="showPage('home')">⬅️ Orqaga</button>
+<div class="card">
+<h2>♟ SHASHKA O‘YINI</h2>
+<button onclick="startBotMenu()">🤖 Botga qarshi</button>
+<button onclick="createRoom()">👥 Xona yaratish</button>
+<button onclick="showPage('joinRoom')">🔑 Xonaga qo‘shilish</button>
+</div>
+</div>
+
+<div id="botMenu" class="page">
+<button class="back" onclick="showPage('gameMenu')">⬅️ Orqaga</button>
+<div class="card">
+<h2>🤖 Bot qiyinligini tanlang</h2>
+<button onclick="startBot('easy')">🟢 Oson</button>
+<button onclick="startBot('medium')">🟡 O‘rtacha</button>
+<button onclick="startBot('hard')">🔴 Qiyin</button>
+</div>
+</div>
+
+<div id="joinRoom" class="page">
+<button class="back" onclick="showPage('gameMenu')">⬅️ Orqaga</button>
+<div class="card">
+<h2>🔑 Xonaga qo‘shilish</h2>
+<input id="roomCode" placeholder="6 xonali xona kodi" maxlength="6">
+<button onclick="joinRoom()">Kirish</button>
+<p class="info" id="joinMessage"></p>
+</div>
+</div>
+
+<div id="game" class="page">
+<button class="back" onclick="leaveGame()">⬅️ Menyu</button>
+<div class="card">
+<h2>♟ SHASHKA</h2>
+<p class="status" id="gameStatus">O‘yin boshlanmoqda...</p>
+<div class="board" id="board"></div>
+<p class="small" id="roomInfo"></p>
+<button onclick="newGame()">🔄 Qayta boshlash</button>
+</div>
+</div>
+
 <div id="stats" class="page">
-    <button class="back" onclick="showPage('home')">⬅️ Orqaga</button>
-    <div class="card">
-        <h2>📊 Statistika</h2>
-        <p class="info">Bot statistikasi:</p>
-        <p style="margin-top:15px">👥 Foydalanuvchilar: Serverdan olinadi</p>
-        <p style="margin-top:12px">📥 Yuklashlar: Serverdan olinadi</p>
-    </div>
+<button class="back" onclick="showPage('home')">⬅️ Orqaga</button>
+<div class="card"><h2>📊 Statistika</h2><p class="info">O‘yin natijalari ushbu qurilmadagi sessiyada ko‘rsatiladi.</p></div>
 </div>
 
-<!-- KANALLAR -->
 <div id="channels" class="page">
-    <button class="back" onclick="showPage('home')">⬅️ Orqaga</button>
-    <div class="card">
-        <h2>📢 Bizning kanallar</h2>
-        <p style="margin:15px 0">
-            <a href="https://t.me/Qora_ritsar_uz">📢 @Qora_ritsar_uz</a>
-        </p>
-        <p style="margin:15px 0">
-            <a href="https://t.me/ENGZORMUZIKALARR">🎵 @ENGZORMUZIKALARR</a>
-        </p>
-    </div>
+<button class="back" onclick="showPage('home')">⬅️ Orqaga</button>
+<div class="card"><h2>📢 Kanallar</h2>
+<p><a href="https://t.me/Qora_ritsar_uz">📢 @Qora_ritsar_uz</a></p>
+<p><a href="https://t.me/ENGZORMUZIKALARR">🎵 @ENGZORMUZIKALARR</a></p>
+</div>
 </div>
 
-<!-- PROFIL -->
 <div id="profile" class="page">
-    <button class="back" onclick="showPage('home')">⬅️ Orqaga</button>
-    <div class="card">
-        <h2>👤 Mening profilim</h2>
-        <p id="userName" class="info">Foydalanuvchi</p>
-        <p id="userId" class="info" style="margin-top:10px"></p>
-    </div>
+<button class="back" onclick="showPage('home')">⬅️ Orqaga</button>
+<div class="card"><h2>👤 Profilim</h2><p id="userName"></p><p id="userId"></p></div>
 </div>
 
-<!-- YORDAM -->
 <div id="help" class="page">
-    <button class="back" onclick="showPage('home')">⬅️ Orqaga</button>
-    <div class="card">
-        <h2>❓ Yordam</h2>
-        <p class="info">
-            Instagram videosini yuklash uchun havolani kiriting
-            va yuklab olish tugmasini bosing.
-            <br><br>
-            Muammo bo‘lsa administratorga murojaat qiling.
-        </p>
-        <button onclick="openLink('https://t.me/sanjarulaboyevvv')">
-            ✉️ Administrator
-        </button>
-    </div>
+<button class="back" onclick="showPage('home')">⬅️ Orqaga</button>
+<div class="card"><h2>❓ Yordam</h2><p class="info">Instagram havolasini yuboring yoki shashka bo‘limiga kiring.</p></div>
 </div>
 
-<!-- SOZLAMALAR -->
 <div id="settings" class="page">
-    <button class="back" onclick="showPage('home')">⬅️ Orqaga</button>
-    <div class="card">
-        <h2>⚙️ Sozlamalar</h2>
-        <p class="info">Ilova Telegram dizayniga moslashtirilgan.</p>
-        <button onclick="showPage('home')">🏠 Bosh sahifa</button>
-    </div>
+<button class="back" onclick="showPage('home')">⬅️ Orqaga</button>
+<div class="card"><h2>⚙️ Sozlamalar</h2><p class="info">Ilova sozlamalari.</p></div>
 </div>
 
-<!-- ADMIN PANEL -->
 <div id="admin" class="page">
-    <button class="back" onclick="showPage('home')">⬅️ Orqaga</button>
-
-    <div class="card">
-        <h2>👑 ADMIN PANEL</h2>
-
-        <button onclick="adminAction('admin_stats')">
-            📊 Statistika
-        </button>
-
-        <button onclick="adminAction('admin_broadcast')">
-            📩 Xabar yuborish
-        </button>
-
-        <button onclick="adminAction('admin_channels')">
-            📢 Kanallarni boshqarish
-        </button>
-
-        <button onclick="adminAction('admin_admins')">
-            👥 Adminlarni boshqarish
-        </button>
-
-        <button onclick="adminAction('admin_toggle')">
-            🔴 Botni yoqish / o‘chirish
-        </button>
-    </div>
+<button class="back" onclick="showPage('home')">⬅️ Orqaga</button>
+<div class="card"><h2>👑 ADMIN PANEL</h2>
+<button onclick="adminAction('admin_stats')">📊 Statistika</button>
+<button onclick="adminAction('admin_broadcast')">📩 Xabar yuborish</button>
+</div>
 </div>
 
-<div class="footer">
-    INSTAGRAM DOWNLOADER © 2026
-</div>
+<div class="footer">INSTASAVE03 © 2026</div>
 
-<script>
+<script type="module">
+import {initializeApp} from
+"https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {getDatabase,ref,set,get,update,onValue,runTransaction}
+from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+import {getAuth,signInAnonymously}
+from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
-const tg = window.Telegram.WebApp;
+const firebaseConfig={
+ apiKey:"AIzaSyB2TqrodVVBro-qgMc2cClhE-4CJVfbrYs",
+ authDomain:"instasave-shashka-4a3b0.firebaseapp.com",
+ databaseURL:"https://instasave-shashka-4a3b0-default-rtdb.firebaseio.com",
+ projectId:"instasave-shashka-4a3b0",
+ storageBucket:"instasave-shashka-4a3b0.firebasestorage.app",
+ messagingSenderId:"283138519006",
+ appId:"1:283138519006:web:f445c7f7be8d8567e8774f",
+ measurementId:"G-JGVMHF1ENS"
+};
 
-tg.ready();
-tg.expand();
+const app=initializeApp(firebaseConfig);
+const db=getDatabase(app);
+const auth=getAuth(app);
+const tg=window.Telegram.WebApp;
+tg.ready();tg.expand();
 
-const user = tg.initDataUnsafe?.user;
+let uid=null,gameState=null,mode="bot",roomId=null,myColor="red";
+let unsubscribe=null,selected=null,legalTargets=[];
+let difficulty="easy",busy=false;
 
-const ROOT_ADMIN = 5483351113;
-
-if (user) {
-    document.getElementById("userName").innerText =
-        "Ism: " + (user.first_name || "Foydalanuvchi");
-
-    document.getElementById("userId").innerText =
-        "Telegram ID: " + user.id;
-
-    if (user.id === ROOT_ADMIN) {
-        document.getElementById("adminButton").style.display = "block";
-    }
+try{
+ const result=await signInAnonymously(auth);
+ uid=result.user.uid;
+}catch(e){
+ console.error(e);
+ alert("Firebase ulanish xatosi. Anonymous Authentication yoqilganini tekshiring.");
 }
 
-function showPage(page) {
-    document.querySelectorAll(".page").forEach(p => {
-        p.classList.remove("active");
-    });
-
-    document.getElementById(page).classList.add("active");
+const user=tg.initDataUnsafe?.user;
+const ROOT_ADMIN=5483351113;
+if(user){
+ document.getElementById("userName").textContent="Ism: "+(user.first_name||"Foydalanuvchi");
+ document.getElementById("userId").textContent="Telegram ID: "+user.id;
+ if(user.id===ROOT_ADMIN)document.getElementById("adminButton").style.display="block";
 }
 
-function downloadVideo() {
-    const url = document.getElementById("videoUrl").value.trim();
+window.showPage=function(page){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ document.getElementById(page).classList.add("active");
+};
+window.downloadVideo=function(){
+ const url=document.getElementById("videoUrl").value.trim();
+ if(!/^https?:\/\/(www\.)?instagram\.com\//i.test(url)){
+ tg.showAlert("Instagram havolasini to‘g‘ri kiriting!");return;
+ }
+ tg.sendData(JSON.stringify({action:"download",url}));
+};
+window.adminAction=function(action){tg.sendData(JSON.stringify({action}))};
 
-    if (!url) {
-        tg.showAlert("Instagram havolasini kiriting!");
-        return;
-    }
+window.startBotMenu=()=>showPage("botMenu");
 
-    if (!/^https?:\/\/(www\.)?instagram\.com\//i.test(url)) {
-        tg.showAlert("Instagram havolasi noto‘g‘ri!");
-        return;
-    }
-
-    tg.sendData(JSON.stringify({
-        action: "download",
-        url: url
-    }));
+function initialBoard(){
+ const b=Array(8).fill(null).map(()=>Array(8).fill(null));
+ for(let r=0;r<3;r++)for(let c=0;c<8;c++)
+  if((r+c)%2===1)b[r][c]={color:"black",king:false};
+ for(let r=5;r<8;r++)for(let c=0;c<8;c++)
+  if((r+c)%2===1)b[r][c]={color:"red",king:false};
+ return b;
+}
+function cloneBoard(b){return b.map(row=>row.map(p=>p?{...p}:null))}
+function inside(r,c){return r>=0&&r<8&&c>=0&&c<8}
+function movesFor(b,r,c){
+ const p=b[r][c];if(!p)return [];
+ const dirs=p.king?[-1,1]:p.color==="red"?[-1]:[1];
+ let out=[],captures=[];
+ for(const dr of dirs)for(const dc of [-1,1]){
+  let nr=r+dr,nc=c+dc;
+  if(inside(nr,nc)&&!b[nr][nc])out.push({r:nr,c:nc,cap:null});
+  else if(inside(nr,nc)&&b[nr][nc]&&b[nr][nc].color!==p.color){
+   let tr=nr+dr,tc=nc+dc;
+   if(inside(tr,tc)&&!b[tr][tc])captures.push({r:tr,c:tc,cap:{r:nr,c:nc}});
+  }
+ }
+ return captures.length?captures:out;
+}
+function allMoves(b,color){
+ let normal=[],caps=[];
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+  if(b[r][c]?.color!==color)continue;
+  for(const m of movesFor(b,r,c)){
+   const item={from:{r,c},to:m};
+   if(m.cap)caps.push(item);else normal.push(item);
+  }
+ }
+ return caps.length?caps:normal;
+}
+function applyMove(b,from,to){
+ const n=cloneBoard(b),p=n[from.r][from.c];
+ n[from.r][from.c]=null;
+ if(to.cap)n[to.cap.r][to.cap.c]=null;
+ if(p.color==="red"&&to.r===0)p.king=true;
+ if(p.color==="black"&&to.r===7)p.king=true;
+ n[to.r][to.c]=p;
+ return n;
+}
+function winner(b){
+ let red=0,black=0;
+ for(const row of b)for(const p of row)if(p)p.color==="red"?red++:black++;
+ if(!red)return "black";
+ if(!black)return "red";
+ if(!allMoves(b,"red").length)return "black";
+ if(!allMoves(b,"black").length)return "red";
+ return null;
+}
+function render(){
+ const board=document.getElementById("board");board.innerHTML="";
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+  const cell=document.createElement("div");
+  cell.className="cell "+((r+c)%2?"dark":"light");
+  const p=gameState.board[r][c];
+  if(p){
+   const piece=document.createElement("div");
+   piece.className="piece "+p.color+(p.king?" king":"")+
+    (selected&&selected.r===r&&selected.c===c?" selected":"");
+   piece.textContent=p.king?"♛":"";
+   cell.appendChild(piece);
+  }
+  if(legalTargets.some(m=>m.r===r&&m.c===c))cell.classList.add("target");
+  cell.onclick=()=>tap(r,c);
+  board.appendChild(cell);
+ }
+ const turn=gameState.turn;
+ document.getElementById("gameStatus").textContent=
+  gameState.over?("🏆 G‘olib: "+(gameState.over==="red"?"Qizil":"Qora")):
+  (turn===myColor?"Sizning yurishingiz":"Raqib yurmoqda...");
+}
+function tap(r,c){
+ if(!gameState||gameState.over||busy||gameState.turn!==myColor)return;
+ const p=gameState.board[r][c];
+ if(selected){
+  const m=legalTargets.find(x=>x.r===r&&x.c===c);
+  if(m){makeMove(selected,m);return}
+ }
+ if(p&&p.color===myColor){
+  selected={r,c};
+  const all=allMoves(gameState.board,myColor);
+  legalTargets=all.filter(x=>x.from.r===r&&x.from.c===c).map(x=>x.to);
+ }else{selected=null;legalTargets=[]}
+ render();
+}
+async function publish(){
+ gameState.over=winner(gameState.board);
+ if(mode==="online"){
+  await update(ref(db,"rooms/"+roomId),{state:gameState});
+ }else render();
+}
+async function makeMove(from,to){
+ gameState.board=applyMove(gameState.board,from,to);
+ gameState.turn=gameState.turn==="red"?"black":"red";
+ selected=null;legalTargets=[];
+ await publish();
+ if(mode==="bot"&&gameState.turn==="black"&&!gameState.over){
+  busy=true;render();
+  setTimeout(botMove,450);
+ }
+}
+function scoreMove(m,b){
+ let score=m.to.cap?10:0;
+ const p=b[m.from.r][m.from.c];
+ if(p&&!p.king&&(m.to.r===0||m.to.r===7))score+=5;
+ score+=Math.random()*(difficulty==="easy"?10:difficulty==="medium"?3:0.2);
+ return score;
+}
+function botMove(){
+ const moves=allMoves(gameState.board,"black");
+ if(!moves.length){gameState.over="red";busy=false;render();return}
+ let chosen;
+ if(difficulty==="hard"){
+  let best=-Infinity;
+  for(const m of moves){
+   const next=applyMove(gameState.board,m.from,m.to);
+   let value=(m.to.cap?10:0);
+   value-=allMoves(next,"red").filter(x=>x.to.cap).length*2;
+   if(value>best){best=value;chosen=m}
+  }
+ }else{
+  moves.sort((a,b)=>scoreMove(b,gameState.board)-scoreMove(a,gameState.board));
+  chosen=moves[0];
+ }
+ gameState.board=applyMove(gameState.board,chosen.from,chosen.to);
+ gameState.turn="red";
+ gameState.over=winner(gameState.board);
+ busy=false;render();
 }
 
-function adminAction(action) {
-    tg.sendData(JSON.stringify({
-        action: action
-    }));
+window.startBot=function(level){
+ mode="bot";difficulty=level;roomId=null;
+ gameState={board:initialBoard(),turn:"red",over:null};
+ myColor="red";selected=null;legalTargets=[];
+ showPage("game");render();
+};
+function randomCode(){return Math.random().toString(36).slice(2,8).toUpperCase()}
+window.createRoom=async function(){
+ if(!uid){alert("Firebase ulanishini kuting");return}
+ const code=randomCode();
+ const state={board:initialBoard(),turn:"red",over:null};
+ const room={host:uid,guest:null,state};
+ try{
+  await set(ref(db,"rooms/"+code),room);
+  roomId=code;mode="online";myColor="red";gameState=state;
+  listenRoom();
+  showPage("game");
+  document.getElementById("roomInfo").textContent="Xona kodi: "+code+" — do‘stingizga yuboring.";
+  render();
+ }catch(e){alert("Xona yaratilmadi: "+e.message)}
+};
+window.joinRoom=async function(){
+ const code=document.getElementById("roomCode").value.trim().toUpperCase();
+ if(!uid||code.length!==6){alert("6 xonali kodni kiriting");return}
+ try{
+  const roomRef=ref(db,"rooms/"+code);
+  const result=await runTransaction(roomRef,room=>{
+   if(!room||room.guest)return;
+   if(room.host===uid)return;
+   room.guest=uid;return room;
+  });
+  if(!result.committed){alert("Xona topilmadi yoki to‘la.");return}
+  roomId=code;mode="online";myColor="black";
+  gameState=result.snapshot.val().state;
+  listenRoom();showPage("game");
+  document.getElementById("roomInfo").textContent="Xona: "+code+" — Siz qora donasiz.";
+  render();
+ }catch(e){alert("Xatolik: "+e.message)}
+};
+function listenRoom(){
+ if(unsubscribe)unsubscribe();
+ const roomRef=ref(db,"rooms/"+roomId);
+ unsubscribe=onValue(roomRef,snap=>{
+  const room=snap.val();
+  if(!room){alert("O‘yin xonasi yopildi");leaveGame();return}
+  if(room.state){gameState=room.state;selected=null;legalTargets=[];render()}
+  if(!room.guest&&myColor==="red")
+   document.getElementById("gameStatus").textContent="Do‘stingiz xona kodini kiritishini kuting...";
+ });
 }
-
-function openLink(url) {
-    tg.openTelegramLink(url);
-}
-
+window.newGame=async function(){
+ if(mode==="online"){
+  if(myColor!=="red"){alert("Yangi o‘yinni xona egasi boshlasin.");return}
+  const state={board:initialBoard(),turn:"red",over:null};
+  await update(ref(db,"rooms/"+roomId),{state});
+ }else{
+  gameState={board:initialBoard(),turn:"red",over:null};render();
+ }
+};
+window.leaveGame=function(){
+ if(unsubscribe){unsubscribe();unsubscribe=null}
+ selected=null;legalTargets=[];roomId=null;gameState=null;
+ showPage("gameMenu");
+};
 </script>
-
 </body>
 </html>
