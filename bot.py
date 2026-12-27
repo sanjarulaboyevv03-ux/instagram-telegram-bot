@@ -1,518 +1,179 @@
+# eFootball turnir boti. Faqat Python 3.8+ kerak, qo'shimcha kutubxona yo'q.
+import json, os, random, time, urllib.request
 
-import os
-import asyncio
-import tempfile
-import json
-from pathlib import Path
+TOKEN = "TOKENNI_SHU_YERGA"   # BotFather bergan token
+SUDYA_ID = 0                  # botga /id yuborib bilib oling
+SIZE = 64                     # ishtirokchilar soni: 4, 8, 16, 32 yoki 64
+FAYL = "turnir.json"
+NOMLAR = {32: "1/32 final", 16: "1/16 final", 8: "1/8 final", 4: "Chorak final", 2: "Yarim final", 1: "Final"}
 
-import yt_dlp
+db = {"players": {}, "rounds": []}
+if os.path.exists(FAYL):
+    with open(FAYL, encoding="utf-8") as f:
+        db = json.load(f)
 
-from telegram import (
-    Update,
-    InlineKeyboardButton,
-    InlineKeyboardMarkup,
-    BotCommand,
-    MenuButtonWebApp,
-    WebAppInfo
-)
+def save():
+    with open(FAYL + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(db, f, ensure_ascii=False)
+    os.replace(FAYL + ".tmp", FAYL)
 
-from telegram.ext import (
-    Application,
-    CommandHandler,
-    MessageHandler,
-    CallbackQueryHandler,
-    ContextTypes,
-    filters
-)
+def api(method, **data):
+    req = urllib.request.Request(f"https://api.telegram.org/bot{TOKEN}/{method}",
+                                 json.dumps(data).encode(), {"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=70) as r:
+        return json.load(r)["result"]
 
-
-# ==================================
-# SOZLAMALAR
-# ==================================
-
-TOKEN = os.getenv("BOT_TOKEN")
-
-WEBAPP_URL = (
-    "https://sanjarulaboyevv03-ux.github.io/"
-    "instagram-telegram-bot/"
-)
-
-ADMIN_ID = 5483351113
-
-CHANNELS = [
-    "@Qora_ritsar_uz",
-    "@ENGZORMUZIKALARR"
-]
-
-INSTAGRAM = "https://www.instagram.com/sanjarulaboyevvv/"
-
-
-# ==================================
-# OBUNA TUGMALARI
-# ==================================
-
-def buttons():
-
-    keyboard = [
-        [
-            InlineKeyboardButton(
-                "📢 1-kanalga obuna bo‘lish",
-                url="https://t.me/Qora_ritsar_uz"
-            )
-        ],
-        [
-            InlineKeyboardButton(
-                "📢 2-kanalga obuna bo‘lish",
-                url="https://t.me/ENGZORMUZIKALARR"
-            )
-        ],
-        [
-            InlineKeyboardButton(
-                "📸 Instagram",
-                url=INSTAGRAM
-            )
-        ],
-        [
-            InlineKeyboardButton(
-                "✅ Obunani tekshirish",
-                callback_data="check"
-            )
-        ]
-    ]
-
-    return InlineKeyboardMarkup(keyboard)
-
-
-# ==================================
-# ASOSIY MENYU
-# ==================================
-
-def main_menu():
-
-    keyboard = [
-        [
-            InlineKeyboardButton(
-                "🚀 Mini Appni ochish",
-                web_app=WebAppInfo(url=WEBAPP_URL)
-            )
-        ],
-        [
-            InlineKeyboardButton(
-                "📥 Video yuklash",
-                callback_data="download"
-            )
-        ],
-        [
-            InlineKeyboardButton(
-                "📢 Kanallarimiz",
-                callback_data="channels"
-            )
-        ],
-        [
-            InlineKeyboardButton(
-                "📸 Instagram",
-                url=INSTAGRAM
-            )
-        ],
-        [
-            InlineKeyboardButton(
-                "ℹ️ Bot haqida",
-                callback_data="about"
-            ),
-            InlineKeyboardButton(
-                "🆘 Yordam",
-                callback_data="help"
-            )
-        ]
-    ]
-
-    return InlineKeyboardMarkup(keyboard)
-
-
-# ==================================
-# OBUNANI TEKSHIRISH
-# ==================================
-
-async def check_sub(user_id, bot):
-
-    for channel in CHANNELS:
-
-        try:
-            member = await bot.get_chat_member(
-                channel,
-                user_id
-            )
-
-            if member.status in ["left", "kicked"]:
-                return False
-
-        except Exception as error:
-            print("Obuna tekshirish xatosi:", error)
-            return False
-
-    return True
-
-
-# ==================================
-# VIDEO YUKLASH FUNKSIYASI
-# ==================================
-
-async def download_instagram(update, url):
-
-    msg = await update.message.reply_text(
-        "⏳ Video yuklanmoqda, kuting..."
-    )
-
+def send(chat, text, **kw):
     try:
-
-        with tempfile.TemporaryDirectory() as folder:
-
-            options = {
-                "outtmpl": f"{folder}/video.%(ext)s",
-                "format": "best[ext=mp4]/best",
-                "quiet": True,
-                "noplaylist": True,
-                "max_filesize": 49 * 1024 * 1024
-            }
-
-            def download():
-                with yt_dlp.YoutubeDL(options) as ydl:
-                    ydl.download([url])
-
-            await asyncio.to_thread(download)
-
-            files = list(Path(folder).glob("video.*"))
-
-            if not files:
-                raise Exception("Video topilmadi")
-
-            await msg.delete()
-
-            with open(files[0], "rb") as video:
-
-                await update.message.reply_video(
-                    video=video,
-                    caption=(
-                        "✅ Video tayyor!\n\n"
-                        "📸 Instagram: @sanjarulaboyevvv"
-                    )
-                )
-
-    except Exception as error:
-
-        print("Video yuklash xatosi:", error)
-
-        await msg.edit_text(
-            "❌ Videoni yuklab bo‘lmadi.\n\n"
-            "Boshqa Instagram havolasini sinab ko‘ring."
-        )
-
-
-# ==================================
-# START
-# ==================================
-
-async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-
-    user_id = update.effective_user.id
-
-    if await check_sub(user_id, context.bot):
-
-        await update.message.reply_text(
-            "👋 Assalomu alaykum!\n\n"
-            "🎬 Instagram video yuklovchi botga xush kelibsiz!\n\n"
-            "Kerakli bo‘limni tanlang:",
-            reply_markup=main_menu()
-        )
-
-    else:
-
-        await update.message.reply_text(
-            "👋 Assalomu alaykum!\n\n"
-            "Botdan foydalanish uchun ikkala kanalga obuna bo‘ling.",
-            reply_markup=buttons()
-        )
-
-
-# ==================================
-# OBUNANI TEKSHIRISH TUGMASI
-# ==================================
-
-async def check_button(update: Update, context: ContextTypes.DEFAULT_TYPE):
-
-    query = update.callback_query
-
-    await query.answer()
-
-    if await check_sub(query.from_user.id, context.bot):
-
-        await query.message.reply_text(
-            "🎉 Tabriklaymiz!\n\n"
-            "Obuna tasdiqlandi.\n\n"
-            "Asosiy menyu:",
-            reply_markup=main_menu()
-        )
-
-    else:
-
-        await query.answer(
-            "❌ Ikkala kanalga ham obuna bo‘ling!",
-            show_alert=True
-        )
-
-
-# ==================================
-# MENYU TUGMALARI
-# ==================================
-
-async def menu_buttons(update: Update, context: ContextTypes.DEFAULT_TYPE):
-
-    query = update.callback_query
-
-    await query.answer()
-
-    if not await check_sub(query.from_user.id, context.bot):
-
-        await query.message.reply_text(
-            "❌ Avval kanallarga obuna bo‘ling!",
-            reply_markup=buttons()
-        )
-
-        return
-
-    if query.data == "download":
-
-        await query.message.reply_text(
-            "📥 Instagram video havolasini yuboring."
-        )
-
-    elif query.data == "channels":
-
-        await query.message.reply_text(
-            "📢 Bizning kanallarimiz:",
-            reply_markup=buttons()
-        )
-
-    elif query.data == "about":
-
-        await query.message.reply_text(
-            "ℹ️ BOT HAQIDA\n\n"
-            "🎬 Instagram video yuklovchi bot.\n"
-            "⚡ Tez va qulay.\n\n"
-            "👤 Admin: @sanjarulaboyevvv"
-        )
-
-    elif query.data == "help":
-
-        await query.message.reply_text(
-            "🆘 YORDAM\n\n"
-            "1. Instagramga kiring.\n"
-            "2. Video havolasini nusxalang.\n"
-            "3. Botga yuboring.\n"
-            "4. Video tayyor bo‘ladi."
-        )
-
-
-# ==================================
-# MINI APP ORQALI KELGAN MA'LUMOT
-# ==================================
-
-async def web_app_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
-
-    user_id = update.effective_user.id
-
-    if not await check_sub(user_id, context.bot):
-
-        await update.message.reply_text(
-            "❌ Avval ikkala kanalga obuna bo‘ling!",
-            reply_markup=buttons()
-        )
-
-        return
-
-    try:
-
-        data = json.loads(update.effective_message.web_app_data.data)
-
-        action = data.get("action")
-
-        if action == "download":
-
-            url = data.get("url", "").strip()
-
-            if "instagram.com/" not in url:
-
-                await update.message.reply_text(
-                    "❌ Instagram havolasini yuboring!"
-                )
-
-                return
-
-            await download_instagram(update, url)
-
-        elif action == "admin_stats":
-
-            if user_id != ADMIN_ID:
-                await update.message.reply_text(
-                    "❌ Sizda admin huquqi yo‘q."
-                )
-                return
-
-            await update.message.reply_text(
-                "👑 Admin panel so‘rovi qabul qilindi."
-            )
-
+        api("sendMessage", chat_id=chat, text=text, **kw)
+    except Exception as e:
+        print("Yuborilmadi:", chat, e)
+
+def nik(uid):
+    return db["players"].get(uid, "?")
+
+def nom(r):
+    return NOMLAR[SIZE >> (r + 1)]
+
+def qator(i, m):
+    s = f"{i + 1}. {nik(m['a'])} vs {nik(m['b'])}"
+    return s + (f"  ✅ {nik(m['w'])}" if m["w"] else "")
+
+def raund_boshla(juftlar):
+    db["rounds"].append([{"a": a, "b": b, "w": None} for a, b in juftlar])
+    save()
+    r = len(db["rounds"]) - 1
+    for i, m in enumerate(db["rounds"][r]):
+        bosqich = "3-o'rin uchun" if i == 1 and nom(r) == "Final" else nom(r)
+        for men, raqib in ((m["a"], m["b"]), (m["b"], m["a"])):
+            send(men, f"{bosqich}: raqibingiz {nik(raqib)}.\nO'yindan keyin hisob skrinshotini shu yerga yuboring.")
+
+def golib(r, i, uid):
+    if r != len(db["rounds"]) - 1:
+        return "Bu bosqich yopilgan."
+    rnd = db["rounds"][r]
+    m = rnd[i]
+    if m["w"]:
+        return "Bu o'yin natijasi allaqachon tasdiqlangan."
+    if uid not in (m["a"], m["b"]):
+        return "Bu o'yinchi shu o'yinda yo'q."
+    m["w"] = uid
+    save()
+    for p in (m["a"], m["b"]):
+        send(p, f"Natija tasdiqlandi. G'olib: {nik(uid)}")
+    if all(x["w"] for x in rnd):
+        w = [x["w"] for x in rnd]
+        if nom(r) == "Final":
+            xabar = f"🏆 Chempion: {nik(w[0])}"
+            if len(w) > 1:
+                xabar += f"\n🥉 3-o'rin: {nik(w[1])}"
+            for p in db["players"]:
+                send(p, xabar)
+        elif len(rnd) == 2:  # yarim final: final va 3-o'rin o'yini
+            yutqazgan = [x["b"] if x["w"] == x["a"] else x["a"] for x in rnd]
+            raund_boshla([(w[0], w[1]), (yutqazgan[0], yutqazgan[1])])
         else:
+            raund_boshla([(w[j], w[j + 1]) for j in range(0, len(w), 2)])
+    return "Tasdiqlandi."
 
-            await update.message.reply_text(
-                "❌ Noma’lum amal."
-            )
+def oyini(uid):
+    if db["rounds"]:
+        r = len(db["rounds"]) - 1
+        for i, m in enumerate(db["rounds"][r]):
+            if uid in (m["a"], m["b"]) and not m["w"]:
+                return r, i, m
 
-    except Exception as error:
-
-        print("Mini App xatosi:", error)
-
-        await update.message.reply_text(
-            "❌ Mini App ma’lumotini o‘qishda xatolik."
-        )
-
-
-# ==================================
-# ODDIY XABARDAN VIDEO YUKLASH
-# ==================================
-
-async def download_video(update: Update, context: ContextTypes.DEFAULT_TYPE):
-
-    if not await check_sub(update.effective_user.id, context.bot):
-
-        await update.message.reply_text(
-            "❌ Avval ikkala kanalga obuna bo‘ling!",
-            reply_markup=buttons()
-        )
-
+def xabar_keldi(msg):
+    if msg["chat"]["type"] != "private":
         return
+    uid = str(msg["chat"]["id"])
+    text = msg.get("text", "").strip()
+    sudya = uid == str(SUDYA_ID)
+    cmd = text.split()
 
-    url = update.message.text.strip()
+    if text == "/id":
+        send(uid, f"Sizning ID: {uid}")
+    elif text == "/start":
+        send(uid, "Salom! Ro'yxatdan o'tish uchun o'yindagi nikingizni yozing.\n/setka - o'yinlar ro'yxati")
+    elif text == "/setka":
+        if not db["rounds"]:
+            send(uid, f"Qur'a hali tashlanmagan. Ro'yxatda: {len(db['players'])}/{SIZE}")
+        else:
+            r = len(db["rounds"]) - 1
+            qatorlar = [qator(i, m) for i, m in enumerate(db["rounds"][r])]
+            send(uid, nom(r) + "\n" + "\n".join(qatorlar))
+    elif text == "/qura" and sudya:
+        if db["rounds"]:
+            send(uid, "Qur'a allaqachon tashlangan.")
+        elif len(db["players"]) != SIZE:
+            send(uid, f"Ro'yxatda {len(db['players'])}/{SIZE}. Hali to'lmagan.")
+        else:
+            p = list(db["players"])
+            random.shuffle(p)
+            raund_boshla([(p[j], p[j + 1]) for j in range(0, SIZE, 2)])
+            send(uid, "Qur'a tashlandi.")
+    elif cmd and cmd[0] == "/golib" and sudya:
+        # texnik mag'lubiyat: /golib <o'yin raqami> <1 yoki 2>
+        try:
+            r = len(db["rounds"]) - 1
+            i, k = int(cmd[1]) - 1, {"1": "a", "2": "b"}[cmd[2]]
+            if i < 0:
+                raise ValueError
+            send(uid, golib(r, i, db["rounds"][r][i][k]))
+        except (ValueError, IndexError, KeyError):
+            send(uid, "Namuna: /golib 3 1")
+    elif "photo" in msg or msg.get("document", {}).get("mime_type", "").startswith("image/"):
+        o = oyini(uid)
+        if not o:
+            send(uid, "Sizda hozir kutilayotgan o'yin yo'q.")
+            return
+        r, i, m = o
+        tugma = [[{"text": f"G'olib: {nik(p)}", "callback_data": f"{r}:{i}:{p}"}] for p in (m["a"], m["b"])]
+        try:
+            api("copyMessage", chat_id=SUDYA_ID, from_chat_id=uid, message_id=msg["message_id"],
+                caption=f"{nom(r)}, {qator(i, m)}\nYubordi: {nik(uid)}\nIzoh: {msg.get('caption', '-')[:200]}",
+                reply_markup={"inline_keyboard": tugma})
+            send(uid, "Skrinshot sudyaga yuborildi.")
+        except Exception as e:
+            print(e)
+            send(uid, "Yuborilmadi, birozdan keyin qayta urinib ko'ring.")
+    elif text and not text.startswith("/") and not db["rounds"]:
+        ism = text[:30]
+        boshqalar = [n.lower() for u, n in db["players"].items() if u != uid]
+        if ism.lower() in boshqalar:
+            send(uid, "Bu nik band, boshqasini yozing.")
+        elif uid not in db["players"] and len(db["players"]) >= SIZE:
+            send(uid, "Joylar to'lgan.")
+        else:
+            db["players"][uid] = ism
+            save()
+            send(uid, f"Ro'yxatga olindingiz: {ism} ({len(db['players'])}/{SIZE})")
 
-    if "instagram.com/" not in url:
-
-        await update.message.reply_text(
-            "❌ Instagram havolasini yuboring!"
-        )
-
-        return
-
-    await download_instagram(update, url)
-
-
-# ==================================
-# YORDAM
-# ==================================
-
-async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
-
-    await update.message.reply_text(
-        "🆘 YORDAM\n\n"
-        "Instagram video havolasini botga yuboring.\n\n"
-        "👤 Admin: @sanjarulaboyevvv"
-    )
-
-
-# ==================================
-# BOT HAQIDA
-# ==================================
-
-async def about_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
-
-    await update.message.reply_text(
-        "🎬 Instagram Video Downloader\n\n"
-        "⚡ Tez va qulay.\n"
-        "👤 Admin: @sanjarulaboyevvv"
-    )
-
-
-# ==================================
-# TELEGRAM MINI APP TUGMASI
-# ==================================
-
-async def post_init(app):
-
-    await app.bot.set_my_commands([
-        BotCommand("start", "🏠 Bosh menyu"),
-        BotCommand("help", "🆘 Yordam"),
-        BotCommand("about", "ℹ️ Bot haqida")
-    ])
-
-    await app.bot.set_chat_menu_button(
-        menu_button=MenuButtonWebApp(
-            text="🚀 Mini App",
-            web_app=WebAppInfo(url=WEBAPP_URL)
-        )
-    )
-
-
-# ==================================
-# BOTNI ISHGA TUSHIRISH
-# ==================================
+def tugma_bosildi(q):
+    javob = "Faqat sudya uchun."
+    if str(q["from"]["id"]) == str(SUDYA_ID):
+        r, i, uid = q["data"].split(":")
+        r, i = int(r), int(i)
+        javob = golib(r, i, uid) if r < len(db["rounds"]) else "Eski xabar."
+    api("answerCallbackQuery", callback_query_id=q["id"], text=javob)
 
 def main():
-
-    if not TOKEN:
-        raise RuntimeError(
-            "BOT_TOKEN topilmadi! GitHub Secrets sozlamasini tekshiring."
-        )
-
-    app = (
-        Application.builder()
-        .token(TOKEN)
-        .post_init(post_init)
-        .build()
-    )
-
-    app.add_handler(
-        CommandHandler("start", start)
-    )
-
-    app.add_handler(
-        CommandHandler("help", help_command)
-    )
-
-    app.add_handler(
-        CommandHandler("about", about_command)
-    )
-
-    app.add_handler(
-        CallbackQueryHandler(
-            check_button,
-            pattern="^check$"
-        )
-    )
-
-    app.add_handler(
-        CallbackQueryHandler(
-            menu_buttons,
-            pattern="^(download|channels|about|help)$"
-        )
-    )
-
-    app.add_handler(
-        MessageHandler(
-            filters.StatusUpdate.WEB_APP_DATA,
-            web_app_handler
-        )
-    )
-
-    app.add_handler(
-        MessageHandler(
-            filters.TEXT & ~filters.COMMAND,
-            download_video
-        )
-    )
-
-    print("BOT ISHLADI!")
-
-    app.run_polling()
-
+    offset = 0
+    print("Bot ishga tushdi")
+    while True:
+        try:
+            for u in api("getUpdates", offset=offset, timeout=50):
+                offset = u["update_id"] + 1
+                try:
+                    if "message" in u:
+                        xabar_keldi(u["message"])
+                    elif "callback_query" in u:
+                        tugma_bosildi(u["callback_query"])
+                except Exception as e:
+                    print("Xato:", e)
+        except Exception as e:
+            print("Aloqa xatosi:", e)
+            time.sleep(5)
 
 if __name__ == "__main__":
     main()
