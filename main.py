@@ -393,26 +393,28 @@ async def save_score(
     )
 
 
-async def main():
+def main():
     app = Application.builder().token(TOKEN).build()
-
     app.add_handler(CommandHandler("start", start))
-    app.add_handler(CommandHandler("draw", draw))
-    app.add_handler(CallbackQueryHandler(join, pattern="^join$"))
-    app.add_handler(CallbackQueryHandler(opponent, pattern="^opponent$"))
-    app.add_handler(
-        CallbackQueryHandler(admin_button, pattern="^(winner|reject):")
-    )
-    app.add_handler(MessageHandler(filters.PHOTO, receive_photo))
-    app.add_handler(
-        MessageHandler(filters.TEXT & ~filters.COMMAND, save_score)
-    )
+    app.add_handler(CommandHandler("draw", admin_command))
+    app.add_handler(CallbackQueryHandler(admin_decision, pattern=r"^(win|reject):"))
+    app.add_handler(CallbackQueryHandler(button))
+    app.add_handler(MessageHandler(filters.PHOTO, photo))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, admin_score))
 
-    await app.initialize()
-    await app.start()
-    await app.updater.start_polling()
-    await asyncio.Event().wait()
+    port = int(os.environ.get("PORT", "10000"))
+    base_url = os.environ.get("RENDER_EXTERNAL_URL") or os.environ.get("SERVICE_URL")
+    if not base_url:
+        raise RuntimeError("Render URL topilmadi")
 
+    app.run_webhook(
+        listen="0.0.0.0",
+        port=port,
+        url_path="telegram",
+        webhook_url=f"{base_url.rstrip('/')}/telegram",
+        secret_token=os.environ["WEBHOOK_SECRET"],
+        drop_pending_updates=True,
+    )
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    main()
