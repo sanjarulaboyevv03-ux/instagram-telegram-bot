@@ -1,2 +1,2 @@
-python-telegram-bot
-yt-dlp
+python-telegram-bot[webhooks]==21.6
+firebase-admin==6.5.0
