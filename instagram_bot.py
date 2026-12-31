@@ -87,7 +87,10 @@ async def get_video(update, context):
             "❌ Videoni yuklab bo‘lmadi. "
             "Havolani tekshirib qayta urinib ko‘ring."
         )
-
+async def help_command(update, context):
+    await update.message.reply_text(
+        "Instagram Reels yoki video havolasini yuboring."
+    )
 
 async def main():
     app = Application.builder().token(TOKEN).build()
